@@ -164,7 +164,7 @@
   const gap = 24;
   const gridLeft = (canvas.width - 2 * posterWidth - gap) / 2;
   const posterLeft = index => gridLeft + (index % 2) * (posterWidth + gap);
-  const posterTop = index => 245 + Math.floor(index / 2) * (posterHeight + gap);
+  const posterTop = index => 287 + Math.floor(index / 2) * (posterHeight + gap);
 
   function showStatus(message = '') {
     status.textContent = message;
@@ -256,25 +256,26 @@
   }
 
   function drawYear() {
-    const y = 116;
+    const y = 144;
     context.font = '400 68px Arial, "Microsoft YaHei", sans-serif';
     context.textAlign = 'left';
     context.textBaseline = 'alphabetic';
     context.letterSpacing = '7px';
     const year = context.measureText(design.year);
-    const yearWidth = Math.min(1200, year.width);
     const logoVisible = design.showLogo;
     const logoWidth = 122;
     const gap = 27;
     const divider = 2;
     const hasYear = Boolean(design.year.trim());
-    const totalWidth = (hasYear ? yearWidth : 0) + (logoVisible ? logoWidth : 0)
-      + (hasYear && logoVisible ? 2 * gap + divider : 0);
-    let x = (canvas.width - totalWidth) / 2;
+    const yearCenter = 510;
+    const markSpace = logoVisible ? logoWidth + 2 * gap + divider : 0;
+    const maxYearWidth = 2 * Math.min(yearCenter - 48, canvas.width - 48 - yearCenter - markSpace);
+    const yearWidth = Math.min(maxYearWidth, year.width);
+    let x = hasYear ? yearCenter - yearWidth / 2 : (canvas.width - logoWidth) / 2;
 
     if (hasYear) {
       context.fillStyle = '#f1efea';
-      context.fillText(design.year, x, y + (year.actualBoundingBoxAscent - year.actualBoundingBoxDescent) / 2, 1200);
+      context.fillText(design.year, x, y + (year.actualBoundingBoxAscent - year.actualBoundingBoxDescent) / 2, maxYearWidth);
       x += yearWidth;
     }
     if (logoVisible) {
@@ -293,7 +294,7 @@
     context.imageSmoothingQuality = 'high';
 
     drawYear();
-    drawLabel(design.heading, gridLeft, 198, 42, 5, 'left', '#b9bec7', canvas.width - 2 * gridLeft);
+    drawLabel(design.heading, gridLeft, 239, 42, 5, 'left', '#b9bec7', canvas.width - 2 * gridLeft);
     images.forEach((image, index) => drawPoster(image, design.posters[index], index));
     const description = [design.year, design.showLogo ? '小书图标' : '', design.heading, ...design.posters.map(poster => poster.label)]
       .filter(Boolean).join(' · ');
