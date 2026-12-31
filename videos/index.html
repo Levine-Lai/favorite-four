@@ -50,7 +50,7 @@
     display: grid;
     gap: 12px;
   }
-  .text-fields { grid-template-columns: minmax(76px, .25fr) minmax(0, 1fr); }
+  .text-fields { grid-template-columns: minmax(76px, .25fr) minmax(0, 1fr) auto; }
   .posters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .actions {
     display: flex;
@@ -114,6 +114,8 @@
   @media (max-width: 560px) {
     main { width: calc(100% - 24px); margin: 16px auto; }
     .editor { margin-top: 18px; }
+    .text-fields { grid-template-columns: minmax(76px, .25fr) minmax(0, 1fr); }
+    .title-style { grid-column: 1 / -1; }
     .actions button { flex: 1; }
     .logo-toggle { flex-basis: 100%; }
     input { font-size: 16px; }
@@ -132,6 +134,12 @@
     <div class="text-fields">
       <label>年份<input id="year" type="text" maxlength="14"></label>
       <label>标题<input id="heading" type="text" maxlength="64"></label>
+      <label class="title-style">列表字体
+        <select id="title-style">
+          <option value="white">白色粗体</option>
+          <option value="gray">灰色细体</option>
+        </select>
+      </label>
     </div>
     <div id="posters" class="posters"></div>
     <p id="credits" class="credits" hidden></p>
@@ -148,10 +156,12 @@
 <script>
   const design = JSON.parse(document.querySelector('#design').textContent);
   design.showLogo ??= true;
+  design.titleStyle ??= 'white';
   const canvas = document.querySelector('#art');
   const context = canvas.getContext('2d');
   const yearInput = document.querySelector('#year');
   const headingInput = document.querySelector('#heading');
+  const titleStyle = document.querySelector('#title-style');
   const posterControls = document.querySelector('#posters');
   const dragRegions = document.querySelector('#drag-regions');
   const showLogo = document.querySelector('#show-logo');
@@ -161,25 +171,54 @@
   const credits = document.querySelector('#credits');
   const images = design.posters.map(() => null);
   const attachmentVersions = design.posters.map(() => 0);
-  const posterWidth = 624;
-  const posterHeight = 351;
+  const posterWidth = 592;
+  const posterHeight = 333;
   const columnGap = 32;
   const gridLeft = (canvas.width - 2 * posterWidth - columnGap) / 2;
   const posterLeft = index => gridLeft + (index % 2) * (posterWidth + columnGap);
-  const posterTop = index => 173 + Math.floor(index / 2) * 375;
+  const posterTop = index => 168 + Math.floor(index / 2) * 357;
 
   function showStatus(message = '') {
     status.textContent = message;
     status.hidden = !message;
   }
 
-  function drawLabel(value, x, y, size, spacing, alignment, color, maxWidth, weight = 400) {
-    context.font = weight + ' ' + size + 'px Arial, "Microsoft YaHei", "PingFang SC", sans-serif';
+  function drawLabel(value, x, y, size, spacing, alignment, color, maxWidth) {
+    context.font = '400 ' + size + 'px Arial, "Microsoft YaHei", "PingFang SC", sans-serif';
     context.textAlign = alignment;
     context.textBaseline = 'middle';
     context.letterSpacing = spacing + 'px';
     context.fillStyle = color;
     context.fillText(value, x, y, maxWidth);
+  }
+
+  function drawTitles() {
+    const gray = design.titleStyle === 'gray';
+    const x = 200;
+    const listTop = posterTop(2) + posterHeight + 85;
+    const width = canvas.width - 2 * x;
+    const squeeze = gray ? .89 : 1;
+    context.save();
+    context.translate(x, 0);
+    context.scale(squeeze, 1);
+    context.font = gray
+      ? '300 50px "Segoe UI Light", "Microsoft YaHei Light", "PingFang SC", sans-serif'
+      : '700 48px Arial, "Microsoft YaHei", "PingFang SC", sans-serif';
+    context.textAlign = 'left';
+    context.textBaseline = 'middle';
+    context.letterSpacing = gray ? '0.6px' : '0px';
+    context.fillStyle = gray ? '#b8bec8' : '#fff';
+    if (gray) {
+      context.shadowColor = 'rgba(0, 0, 0, .92)';
+      context.shadowBlur = 5;
+      context.shadowOffsetX = 2;
+      context.shadowOffsetY = 4;
+    }
+    design.posters.forEach((poster, index) => {
+      const line = (index + 1) + '. ' + poster.label;
+      context.fillText(line, 0, listTop + index * 61, width / squeeze);
+    });
+    context.restore();
   }
 
   function imageFrame(image, poster) {
@@ -290,12 +329,7 @@
     drawYear();
     drawLabel(design.heading, gridLeft, 129, 38, 5, 'left', '#b9bec7', canvas.width - 2 * gridLeft);
     images.forEach((image, index) => drawPoster(image, design.posters[index], index));
-    const listTop = posterTop(2) + posterHeight + 48;
-    design.posters.forEach((poster, index) => {
-      const captionY = listTop + index * 51;
-      const line = (index + 1) + '. ' + poster.label;
-      drawLabel(line, gridLeft, captionY, 42, 0, 'left', '#fff', canvas.width - 2 * gridLeft, 700);
-    });
+    drawTitles();
     const description = [design.year, design.heading, ...design.posters.map(poster => poster.label)]
       .filter(Boolean).join(' · ');
     canvas.setAttribute('aria-label', description || 'Favorite videos collage');
@@ -345,12 +379,18 @@
   function filename(extension) {
     const name = [design.year, design.heading.trim().replace(/[^\p{L}\p{N}]+/gu, '-')]
       .join('-').replace(/[^\p{L}\p{N}-]+/gu, '-').replace(/^-+|-+$/g, '');
-    return (name || 'favorite-four') + '.' + extension;
+    const style = design.titleStyle === 'gray' ? '-GRAY' : '';
+    return (name || 'favorite-four') + style + '.' + extension;
   }
 
   yearInput.value = design.year;
   headingInput.value = design.heading;
+  titleStyle.value = design.titleStyle;
   showLogo.checked = design.showLogo;
+  titleStyle.addEventListener('change', () => {
+    design.titleStyle = titleStyle.value;
+    draw();
+  });
   showLogo.addEventListener('change', () => {
     design.showLogo = showLogo.checked;
     draw();
