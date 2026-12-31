@@ -131,7 +131,6 @@
   <section class="editor" aria-label="编辑成图">
     <div class="text-fields">
       <label>年份<input id="year" type="text" maxlength="14"></label>
-      <label>标题<input id="heading" type="text" maxlength="64"></label>
     </div>
     <div id="posters" class="posters"></div>
     <p id="status" role="status" hidden></p>
@@ -150,7 +149,6 @@
   const canvas = document.querySelector('#art');
   const context = canvas.getContext('2d');
   const yearInput = document.querySelector('#year');
-  const headingInput = document.querySelector('#heading');
   const posterControls = document.querySelector('#posters');
   const dragRegions = document.querySelector('#drag-regions');
   const showLogo = document.querySelector('#show-logo');
@@ -169,15 +167,6 @@
   function showStatus(message = '') {
     status.textContent = message;
     status.hidden = !message;
-  }
-
-  function drawLabel(value, x, y, size, spacing, alignment, color, maxWidth) {
-    context.font = '400 ' + size + 'px Arial, "Microsoft YaHei", sans-serif';
-    context.textAlign = alignment;
-    context.textBaseline = 'middle';
-    context.letterSpacing = spacing + 'px';
-    context.fillStyle = color;
-    context.fillText(value, x, y, maxWidth);
   }
 
   function imageFrame(image, poster) {
@@ -291,7 +280,6 @@
     context.imageSmoothingQuality = 'high';
 
     drawYear();
-    drawLabel(design.heading, gridLeft, 341, 42, 5, 'left', '#b9bec7', canvas.width - 2 * gridLeft);
     images.forEach((image, index) => drawPoster(image, design.posters[index], index));
     const description = [design.year, design.showLogo ? 'CD 图标' : '', design.heading, ...design.posters.map(poster => poster.label)]
       .filter(Boolean).join(' · ');
@@ -329,7 +317,6 @@
   }
 
   yearInput.value = design.year;
-  headingInput.value = design.heading;
   showLogo.checked = design.showLogo;
   showLogo.addEventListener('change', () => {
     design.showLogo = showLogo.checked;
@@ -337,10 +324,6 @@
   });
   yearInput.addEventListener('input', () => {
     design.year = yearInput.value;
-    draw();
-  });
-  headingInput.addEventListener('input', () => {
-    design.heading = headingInput.value;
     draw();
   });
 
